@@ -5,7 +5,7 @@ A classic **Tic-Tac-Toe game** built with **HTML, CSS, and JavaScript**. This br
 The project was created to practice **JavaScript game logic, DOM manipulation, event handling, application state, and user interaction**.
 
 🌐 Live at
-https://khushichaubey-493.github.io/Tic-Tac-Toe/
+https://khushichaubey-493.github.io/TicTacClash/
 
 ---
 
