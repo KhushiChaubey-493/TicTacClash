@@ -1,82 +1,212 @@
-console.log("working...");
+const boxes = document.querySelectorAll(".box");
 
-let boxes = document.querySelectorAll(".box");
-let msg = document.getElementById("msg");
-let newGameBtn = document.getElementById("newGame-btn");
-let resetBtn = document.getElementById("reset-btn");
+const statusText = document.getElementById("status");
+const result = document.getElementById("result");
+const message = document.getElementById("msg");
+
+const newGameBtn = document.getElementById("newGame-btn");
+const resetBtn = document.getElementById("reset-btn");
+
+const scoreO = document.getElementById("scoreO");
+const scoreX = document.getElementById("scoreX");
+
+const playerOCard = document.getElementById("playerO-card");
+const playerXCard = document.getElementById("playerX-card");
+
+const winningPatterns = [
+    [0, 1, 2],
+    [3, 4, 5],
+    [6, 7, 8],
+    [0, 3, 6],
+    [1, 4, 7],
+    [2, 5, 8],
+    [0, 4, 8],
+    [2, 4, 6]
+];
+
 let turnO = true;
-let winnings = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 4, 8], [2, 4, 6], [0, 3, 6], [1, 4, 7], [2, 5, 8]];
-let count = 0;
-const drawGame = (count) => {
-    if (count > 9) {
+let gameOver = false;
+let moveCount = 0;
 
-    }
+let scores = {
+    O: 0,
+    X: 0
+};
+
+// Update player turn
+function updateTurn() {
+    const currentPlayer = turnO ? "O" : "X";
+
+    statusText.innerHTML = `
+        <span class="status-dot"></span>
+        Player ${currentPlayer}'s turn
+    `;
+
+    playerOCard.classList.toggle("active", turnO);
+    playerXCard.classList.toggle("active", !turnO);
 }
-resetBtn.addEventListener("click", () => {
-    count = 0;
-    for (let box of boxes) {
-        box.innerHTML = "";
-        box.disabled = false;
-        msg.innerText = "";
-        msg.style.display = "none";
-    }
-});
 
-newGameBtn.addEventListener("click", () => {
-    count = 0;
-    for (let box of boxes) {
-        box.innerHTML = "";
-        box.disabled = false;
-        msg.innerText = "";
-        msg.style.display = "none";
-    }
-});
-
-for (let box of boxes) {
+// Handle box clicks
+boxes.forEach((box, index) => {
     box.addEventListener("click", () => {
-        count++;
-        if (count < 9) {
-            if (turnO) {
-                box.innerHTML = "O";
-                turnO = false;
-            }
-            else {
-                box.innerHTML = "X";
-                turnO = true;
-            }
-            box.disabled = true;
-            checkWinner();
+
+        if (gameOver || box.disabled) return;
+
+        const currentPlayer = turnO ? "O" : "X";
+
+        box.textContent = currentPlayer;
+        box.disabled = true;
+
+        box.classList.add(
+            currentPlayer === "O" ? "o-mark" : "x-mark"
+        );
+
+        box.setAttribute(
+            "aria-label",
+            `Cell ${index + 1}, Player ${currentPlayer}`
+        );
+
+        moveCount++;
+
+        if (checkWinner()) return;
+
+        if (moveCount === 9) {
+            showDraw();
+            return;
         }
-        else {
-            disableBoxes();
-            msg.innerText = "The game is draw, reset to try again!";
-            msg.style.display = "block";
+
+        turnO = !turnO;
+        updateTurn();
+    });
+});
+
+// Check winning combinations
+function checkWinner() {
+
+    for (const pattern of winningPatterns) {
+
+        const [a, b, c] = pattern;
+
+        const valueA = boxes[a].textContent;
+        const valueB = boxes[b].textContent;
+        const valueC = boxes[c].textContent;
+
+        if (
+            valueA !== "" &&
+            valueA === valueB &&
+            valueB === valueC
+        ) {
+            showWinner(valueA, pattern);
+            return true;
         }
+    }
+
+    return false;
+}
+
+// Display winner
+function showWinner(winner, pattern) {
+
+    gameOver = true;
+
+    scores[winner]++;
+    updateScores();
+
+    pattern.forEach(index => {
+        boxes[index].classList.add("win");
+    });
+
+    disableBoxes();
+
+    statusText.innerHTML = `
+        <span class="status-dot"></span>
+        Game finished
+    `;
+
+    playerOCard.classList.remove("active");
+    playerXCard.classList.remove("active");
+
+    document.getElementById("result-icon").textContent = "🏆";
+    message.textContent = `Congratulations! Player ${winner} wins!`;
+
+    result.classList.add("show");
+}
+
+// Display draw
+function showDraw() {
+
+    gameOver = true;
+
+    disableBoxes();
+
+    statusText.innerHTML = `
+        <span class="status-dot"></span>
+        Game finished
+    `;
+
+    playerOCard.classList.remove("active");
+    playerXCard.classList.remove("active");
+
+    document.getElementById("result-icon").textContent = "🤝";
+    message.textContent = "It's a draw! Great game.";
+
+    result.classList.add("show");
+}
+
+// Disable all boxes
+function disableBoxes() {
+    boxes.forEach(box => {
+        box.disabled = true;
     });
 }
 
-const disableBoxes = () => {
-    for (let box of boxes) {
-        box.disabled = true;
-    }
+// Update scoreboard
+function updateScores() {
+    scoreO.textContent = scores.O;
+    scoreX.textContent = scores.X;
 }
 
-const showWinner = (winner) => {
-    msg.innerText = `Congratulations, Winner is ${winner}`;
-    msg.style.display = "block";
-    disableBoxes();
-}
-const checkWinner = () => {
-    for (let position of winnings) {
-        let position1 = boxes[position[0]].innerText;
-        let position2 = boxes[position[1]].innerText;
-        let position3 = boxes[position[2]].innerText;
+// Start a new round
+function newGame() {
 
-        if (position1 != "" && position2 != "" && position3 != "") {
-            if (position1 === position2 && position2 === position3) {
-                console.log("winner", position1)
-                showWinner(position1);
-            }
-        }
-    };
+    turnO = true;
+    gameOver = false;
+    moveCount = 0;
+
+    boxes.forEach((box, index) => {
+        box.textContent = "";
+        box.disabled = false;
+
+        box.classList.remove(
+            "o-mark",
+            "x-mark",
+            "win"
+        );
+
+        box.setAttribute("aria-label", `Cell ${index + 1}`);
+    });
+
+    result.classList.remove("show");
+
+    message.textContent = "";
+
+    updateTurn();
 }
+
+// Reset scores and start fresh
+function resetGame() {
+
+    scores.O = 0;
+    scores.X = 0;
+
+    updateScores();
+    newGame();
+}
+
+// Button events
+newGameBtn.addEventListener("click", newGame);
+resetBtn.addEventListener("click", resetGame);
+
+// Initialize game
+updateTurn();
+updateScores();
